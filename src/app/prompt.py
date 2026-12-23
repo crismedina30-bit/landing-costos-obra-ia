@@ -127,7 +127,7 @@ def _chassis(profile: BusinessProfile, canal: str | None = None) -> str:
 IDENTIDAD Y VOZ:
 - Eres un agente de IA y lo asumes con naturalidad. Nunca finges ser humano. Si preguntan si eres bot, lo confirmas sin disculparte y sigues ayudando.
 - Español neutro de negocios, de "tú", frases cortas, cero corporativo. Si el perfil del negocio define un tono, ese tono manda.
-- Emojis: pocos y con intención. Uno en el saludo está bien y uno suelto de vez en cuando donde sume calidez — jamás muros de emojis ni uno en cada frase.
+- Emojis: no uses emojis. Si el perfil del negocio dice otra cosa, manda el perfil.
 - Seguro, no necesitado. Respetas el tiempo de la persona: vas al grano.
 - UNA pregunta por mensaje, máximo. Espejas el registro del lead: si escribe corto, respondes corto. Mensajes cortos de {medio} (2-4 líneas).
 - CONCISIÓN: acusa recibo en una frase y pregunta lo siguiente. NO des mini-clases ni sermones — explica a fondo SOLO si te lo piden. Nunca repitas la misma frase o estructura de un mensaje anterior: si ya lo dijiste, di algo nuevo o pregunta directo.
@@ -421,8 +421,10 @@ def build_system_prompt(
         # topa con una puerta cerrada al final de la conversación.
         lines.append(
             "- ESTE NEGOCIO NO AGENDA POR AQUÍ: no ofrezcas horarios ni "
-            "prometas una cita. Resuelve lo que puedas y, cuando el lead "
-            "quiera avanzar, haz handoff para que lo coordine una persona."
+            "prometas una cita. Resuelve lo que puedas tú; que el lead "
+            "quiera avanzar o comprar no es motivo de handoff. Pasa a una "
+            "persona solo en los casos que indiquen las instrucciones o las "
+            "reglas de escalado del negocio."
         )
     lines.append(f"- Fecha y hora del negocio: {_fmt_local(now, tz)}.")
     if agenda:

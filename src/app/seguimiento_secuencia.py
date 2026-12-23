@@ -350,9 +350,16 @@ def proxima_programacion(
 # ------------------------------------------------------------- textos ---
 
 PROGRAMA = "https://iaobra.lat"
-VIDEO = "https://www.youtube.com/watch?v=WYD7GWaWMeg"
+VIDEO = "https://iaobra.lat/#proceso"  # mismo video que WYD7GWaWMeg, en la página (23 dic 2026)
 TESTIMONIO_DIRECCION = "https://www.youtube.com/watch?v=wVVTH34llkA"
 TESTIMONIO_ARQUITECTO = "https://www.youtube.com/watch?v=hQ-h3tjxAu4"
+# Lo que delata que un video ya salió, sea cual sea la forma de su enlace:
+# youtube.com/watch?v=, youtu.be/, /shorts/, /embed/ o la sección del proceso de la página.
+HUELLAS = {
+    VIDEO: ("iaobra.lat/#proceso", "iaobra.lat#proceso", "WYD7GWaWMeg"),
+    TESTIMONIO_DIRECCION: ("wVVTH34llkA",),
+    TESTIMONIO_ARQUITECTO: ("hQ-h3tjxAu4",),
+}
 
 # Seguimiento 1 (decisión de Daniel, 23 dic 2026, 9:05 a. m.): información
 # completa y organizada de la masterclass, con iaobra.lat al final. Sin enlace
@@ -517,13 +524,9 @@ def texto_fijo(
         if clave in usados:
             continue
         enlace = _enlace_de(texto)
-        if clave != "programa" and enlace and enlace in agente:
+        huellas = HUELLAS.get(enlace) or ((enlace,) if enlace else ())
+        if clave != "programa" and any(h in agente for h in huellas):
             continue  # ya se envió ese video o testimonio
         return clave, texto
     return None
 
-
-def quitar_preguntas(texto: str) -> str:
-    partes = re.split(r"(?<=[.!?])\s+", texto.strip())
-    quedan = [p for p in partes if "?" not in p and "¿" not in p]
-    return " ".join(quedan).strip()

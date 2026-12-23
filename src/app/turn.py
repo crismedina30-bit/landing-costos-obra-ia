@@ -335,6 +335,24 @@ async def run_turn(
         followup_due_at=None,  # el lead habló: se re-agenda al final del turno
     )
 
+    # Conversación devuelta a la IA después de un pase (23 dic 2026): el pase
+    # dejó la fase en «cerrada» y la consulta de seguimientos excluye esa fase,
+    # así que la conversación se quedaba sin seguimientos. Si la IA está activa
+    # otra vez (este punto solo se alcanza con aiEnabled), vuelve a
+    # «descubrimiento». No aplica al cierre por falta de rumbo, que tiene su
+    # propia reapertura (gate 1.5), ni si ya pagó o pidió que no le escriban.
+    if conv.phase == "cerrada" and conv.stalled_at is None:
+        from app import seguimiento_secuencia as _sec_re
+
+        _reg_re = _sec_re.Registro.from_json(conv.followup_seq)
+        if not _reg_re.pagado and not _reg_re.no_mas:
+            logger.info(
+                "turno %s: la conversación volvió a la IA tras un pase — reabro seguimientos",
+                identity,
+            )
+            await ctx.store.update_conversation(conv.id, phase="descubrimiento")
+            conv.phase = "descubrimiento"
+
     # Señal de vida: leído + "escribiendo…" mientras Nea piensa (007).
     # Best-effort absoluto: un fallo aquí jamás afecta el turno.
     try:
@@ -431,6 +449,30 @@ async def run_turn(
             racha_vacia(del_lead),
         )
         messages.append({"role": "system", "content": STALL_ALERT})
+    # Notas de contexto (23 dic 2026): el modelo solo ve los últimos mensajes
+    # (history_window), así que puede no saber que ya envió el enlace de pago o
+    # la página. Se revisan los últimos STALL_LOOKBACK mensajes del agente.
+    from app import seguimiento_secuencia as _sec
+
+    agente_previo = " ".join(m.content for m in recientes if m.role == "assistant")
+    notas_contexto = []
+    if _sec.enlace_enviado([m for m in recientes if m.role == "assistant"]):
+        notas_contexto.append(
+            "NOTA DEL SISTEMA (esto NO lo escribió el lead): el enlace de pago ya "
+            "se envió en esta conversación. Responde completo lo que pregunte, sin "
+            "hacer otra pregunta, salvo que necesites un dato para contestar. No "
+            "repitas el enlace salvo que lo pida. No quites enlaces de tu respuesta."
+        )
+    if "iaobra.lat" in agente_previo or "WYD7GWaWMeg" in agente_previo:
+        notas_contexto.append(
+            "NOTA DEL SISTEMA (esto NO lo escribió el lead): la página o el video "
+            "ya se enviaron en esta conversación. No los envíes otra vez por tu "
+            "cuenta; solo si la persona pide la página, el programa o el video. "
+            "Si pregunta dónde está, si no lo ve o si no lo encuentra, vuelve a "
+            "enviar el enlace completo en su propia línea."
+        )
+    for nota in notas_contexto:
+        messages.append({"role": "system", "content": nota})
     if image_uris:
         # El último user message de este turno se vuelve multimodal: el
         # historial persiste solo el texto; las imágenes viven en ESTE turno.
