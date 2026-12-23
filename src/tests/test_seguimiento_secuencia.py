@@ -153,7 +153,7 @@ def test_seguimiento_2_idea_util_sin_pregunta_ni_programa():
 def test_seguimiento_3_video_o_testimonio():
     reg = sec.Registro(enviados=[{"paso": 1, "en": "x", "contenido": "programa"}, {"paso": 2, "en": "x", "contenido": "idea"}])
     clave, texto = sec.texto_fijo(3, SALUDO, reg)
-    assert clave == "video" and "bokCorpN1qM" in texto
+    assert clave == "video" and "WYD7GWaWMeg" in texto
     h = SALUDO + hl(("user", "Soy director de una obra"), ("assistant", "Son *98 USD*."))
     clave, texto = sec.texto_fijo(3, h, reg)
     assert clave == "testimonio_direccion" and "wVVTH34llkA" in texto
@@ -209,7 +209,7 @@ async def test_worker_secuencia_completa_lunes(respx_mock):
 
     await w.tick(bog(2026, 12, 29, 8, 0))
     assert msg.call_count == 3
-    assert "bokCorpN1qM" in enviados(msg)[2]
+    assert "WYD7GWaWMeg" in enviados(msg)[2]
     assert ctx.store.conversations[conv.id].followup_due_at is None
 
     await w.tick(bog(2026, 12, 29, 12, 0))

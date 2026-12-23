@@ -350,7 +350,7 @@ def proxima_programacion(
 # ------------------------------------------------------------- textos ---
 
 PROGRAMA = "https://iaobra.lat"
-VIDEO = "https://www.youtube.com/watch?v=bokCorpN1qM"
+VIDEO = "https://www.youtube.com/watch?v=WYD7GWaWMeg"
 TESTIMONIO_DIRECCION = "https://www.youtube.com/watch?v=wVVTH34llkA"
 TESTIMONIO_ARQUITECTO = "https://www.youtube.com/watch?v=hQ-h3tjxAu4"
 
