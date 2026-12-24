@@ -1,9 +1,10 @@
 """Secuencia de hasta TRES seguimientos dentro de las 24 horas.
 
-Propuesta de Opus 5.6 (23 dic 2026) para la masterclass de costos y presupuestos:
-  1. 1 hora después del último mensaje de la persona: idea útil. Único que puede preguntar.
-  2. 6 horas después: programa completo (https://iaobra.lat), sin pregunta.
-  3. Al día siguiente desde las 8 a. m.: video o testimonio, sin pregunta.
+Versión aprobada por Daniel el 24 dic 2026: tres textos fijos, iguales para todo
+el mundo, y horario de 6:00 a. m. a 10:00 p. m. todos los días:
+  1. 1 hora después del último mensaje de la persona: información organizada de la masterclass.
+  2. 6 horas después: video del proceso (https://iaobra.lat/#proceso) y el proyecto real.
+  3. Al día siguiente desde las 6:00 a. m.: fecha, grabación, valor y cierre.
 
 Todo en hora de Colombia (America/Bogota). Funciones puras: no tocan base ni red.
 """
@@ -29,12 +30,14 @@ FIN_EDICION = datetime(2027, 1, 12, 0, 0, tzinfo=TZ)
 MAX_SEGUIMIENTOS = 3
 ESPERA = {1: timedelta(hours=1), 2: timedelta(hours=6)}
 SEPARACION_MINIMA = timedelta(hours=5)
-MAX_POR_DIA = 2
+MAX_POR_DIA = 3  # aprobado por Daniel el 24 dic 2026: permite el paso 3 el mismo día que el 1 y el 2
 LIMITE_VENTANA = timedelta(hours=23, minutes=30)
 HISTORIAL = 200  # mensajes que se revisan para saber qué se dijo y qué se envió
 
-HORA_APERTURA = time(8, 0)
-CIERRE = {1: time(20, 0), 2: time(18, 0), 3: time(18, 0)}
+# Horario aprobado el 24 dic 2026: 6:00 a. m. a 10:00 p. m., todos los días
+# (fines de semana y festivos incluidos), para los tres pasos.
+HORA_APERTURA = time(6, 0)
+CIERRE = {1: time(22, 0), 2: time(22, 0), 3: time(22, 0)}
 
 
 def _aware(dt: datetime) -> datetime:
@@ -46,20 +49,18 @@ def local(dt: datetime) -> datetime:
 
 
 def es_habil(d: date) -> bool:
-    """Lunes a viernes que no sea festivo. El sábado no cuenta como laboral."""
-    return d.weekday() < 5 and d not in FESTIVOS
+    """Desde el 24 dic 2026 todos los días cuentan: fines de semana y festivos incluidos."""
+    return True
 
 
 def permitido(paso: int, dt: datetime) -> bool:
     lt = local(dt)
     if not (HORA_APERTURA <= lt.time() < CIERRE[paso]):
         return False
-    if paso == 1:
-        return True
-    return es_habil(lt.date())
+    return True  # todos los días, en los tres pasos
 
 
-def _a_las_8(d: date) -> datetime:
+def _a_las_8(d: date) -> datetime:  # nombre histórico: hoy es la apertura de las 6:00 a. m.
     return datetime.combine(d, HORA_APERTURA, tzinfo=TZ)
 
 
@@ -71,13 +72,10 @@ def siguiente_permitido(paso: int, dt: datetime) -> datetime:
     for _ in range(60):
         if permitido(paso, cur):
             return cur
-        if cur.time() < HORA_APERTURA and (paso == 1 or es_habil(cur.date())):
+        if cur.time() < HORA_APERTURA:
             cur = _a_las_8(cur.date())
             continue
-        d = cur.date() + timedelta(days=1)
-        while paso != 1 and not es_habil(d):
-            d += timedelta(days=1)
-        cur = _a_las_8(d)
+        cur = _a_las_8(cur.date() + timedelta(days=1))
     raise RuntimeError("sin horario permitido en 60 días")
 
 
@@ -251,6 +249,12 @@ def hora_objetivo(
     limite = t0 + LIMITE_VENTANA
     if paso == 3:
         objetivo = _a_las_8(t0.date() + timedelta(days=1))
+        if objetivo > limite:
+            # Quien escribió entre las 12:00 a. m. y las 6:29 a. m.: el día
+            # siguiente a las 6:00 a. m. ya queda fuera de las 23 h 30 min.
+            # El paso 3 sale entonces el mismo día, 5 horas después del paso 2
+            # (nunca antes de las 6:00 a. m.).
+            objetivo = t0
     else:
         objetivo = t0 + ESPERA[paso]
     if enviados:
@@ -497,6 +501,32 @@ def contenido_3(historial: list[Any]) -> tuple[str, str]:
     return "testimonio_arquitecto", TEXTO_3_ARQUITECTO
 
 
+# Seguimiento 2 (24 dic 2026): el mismo video para todo el mundo, con el
+# recorrido del proyecto real. Sin pregunta directa.
+TEXTO_2 = (
+    "Por si quieres ver en acción lo que vamos a trabajar en la masterclass del *martes 12 de enero*, "
+    "aquí tienes un video de 3 minutos donde el Ing. Daniel Medina mide con IA los pisos de un centro de salud en AutoCAD:\n"
+    f"{VIDEO}\n"
+    "\n"
+    "En la sesión en vivo haces ese recorrido completo en un proyecto real de 10 a 15 actividades, "
+    "desde los planos hasta las cantidades, los precios unitarios y el costo total en Excel, "
+    "para dejar de tardar semanas armando un presupuesto.\n"
+    "\n"
+    "Si te queda alguna duda, me escribes por aquí."
+)
+
+# Seguimiento 3 (24 dic 2026): resumen final, igual para todo el mundo.
+TEXTO_3 = (
+    "Te escribo por última vez para dejarte un dato práctico de la masterclass "
+    "*Costos y presupuestos de obra con IA*: es el *martes 12 de enero*, queda grabada por *1 año* "
+    "con todos los archivos y la guía paso a paso (plantillas, memorias de cálculo y scripts), "
+    "y el valor de *98 USD* se mantiene hasta el *11 de enero*.\n"
+    "\n"
+    "Si no puedes conectarte en vivo, la ves después a tu ritmo. "
+    "Si tienes alguna pregunta o quieres el enlace de inscripción, me escribes por aquí cuando quieras."
+)
+
+
 def _enlace_de(texto: str) -> str:
     m = re.search(r"https?://\S+", texto)
     return m.group(0) if m else ""
@@ -508,25 +538,22 @@ def texto_fijo(
     reg: Registro,
     ficha: dict[str, Any] | None = None,
 ) -> tuple[str, str] | None:
-    """Texto fijo del paso. Si ese contenido ya salió, usa otro pendiente; si no queda, None."""
-    agente = " ".join(_mensajes_agente(historial))
-    usados = reg.contenidos_usados()
-    opciones: list[tuple[str, str]] = []
-    if paso == 1:
-        opciones.append(("programa", texto_1(historial, ficha)))
-    elif paso == 2:
-        opciones.append(("idea", idea_2(historial)))
-    else:
-        opciones.append(contenido_3(historial))
-        if contenido_3(historial)[0] != "video":
-            opciones.append(("video", TEXTO_3_VIDEO))
-    for clave, texto in opciones:
-        if clave in usados:
-            continue
-        enlace = _enlace_de(texto)
-        huellas = HUELLAS.get(enlace) or ((enlace,) if enlace else ())
-        if clave != "programa" and any(h in agente for h in huellas):
-            continue  # ya se envió ese video o testimonio
-        return clave, texto
-    return None
+    """Texto fijo del paso, igual para todo el mundo (24 dic 2026).
 
+    Cada paso tiene un solo texto. No se omite porque el video o el programa ya
+    hayan salido en el chat normal: son mensajes fijos y universales. Solo se
+    omite si ese mismo seguimiento ya se envió antes en esta conversación
+    (reg.contenidos_usados()), para no repetirlo.
+    """
+    usados = reg.contenidos_usados()
+    if paso == 1:
+        clave, texto = "programa", texto_1(historial, ficha)
+    elif paso == 2:
+        clave, texto = "video", TEXTO_2
+    elif paso == 3:
+        clave, texto = "resumen_final", TEXTO_3
+    else:
+        return None
+    if clave in usados:
+        return None
+    return clave, texto

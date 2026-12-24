@@ -260,7 +260,7 @@ async def test_el_empujon_envia_y_guarda_lo_convertido(respx_mock):
     ctx.llm.replies = [LlmReply(content=_CRUDO)]
     await FollowupWorker(ctx).tick(conv.ahora_prueba)
     assert messages.call_count == 1
-    assert json.loads(messages.calls[0].request.content)["text"] == sec.IDEAS_2["general"]
+    assert json.loads(messages.calls[0].request.content)["text"] == sec.TEXTO_2
     historial = await ctx.store.recent_messages(conv.id, 10)
-    assert historial[-1].content == sec.IDEAS_2["general"]
+    assert historial[-1].content == sec.TEXTO_2
     await ctx.crm.aclose()
